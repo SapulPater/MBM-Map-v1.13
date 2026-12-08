@@ -1,0 +1,2817 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bloxd Interactive Map v1.13</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      /* Déclaration des polices locales */
+      @font-face {
+        font-family: "Minecraftia";
+        src: url("images/mac's Extended Minecraft.otf");
+      }
+      @font-face {
+        font-family: "NunitoLocal";
+        src: url("images/Nunito-VariableFont_wght.ttf");
+      }
+      @font-face {
+        font-family: "VT323Local";
+        src: url("images/VT323-Regular.ttf");
+      }
+
+      :root {
+        --main-font: "Georgia", serif;
+        --sidebar-bg: rgba(139, 69, 19, 0.95);
+        --header-bg: rgba(139, 69, 19, 0.8);
+        --button-bg: #a0522d;
+        --button-hover: #cd853f;
+        --text-color: white;
+        --border-radius: 15px; /* Arrondi par défaut */
+
+        /* Variables pour les images personnalisées (laisser 'none' par défaut) */
+        --ui-window-img: none;
+        --ui-button-img: none;
+        --ui-button-hover-img: none;
+        --ui-button-active-img: none;
+        --ui-select-img: url("images/Menu deroulant.png");
+        --ui-border-width: 0px; /* Deviendra ex: 10px si une image est utilisée */
+        --ui-slice: 0; /* Deviendra ex: 10 (taille de la bordure dans l'image) */
+      }
+      /* Thème Minecraft */
+      body.theme-minecraft {
+        --main-font: "Minecraftia", monospace;
+        --sidebar-bg: rgba(60, 60, 60, 0.95); /* Gris pierre */
+        --header-bg: rgba(40, 40, 40, 0.9);
+        --button-bg: #555555;
+        --button-hover: #777777;
+        --border-radius: 0px; /* Minecraft est carré ! */
+
+        --ui-window-img: url("images/minecraft_window_bg.png");
+        --ui-button-img: url("images/minecraft_button_normal.png");
+        --ui-button-hover-img: url("images/minecraft_button_hover.png");
+        --ui-button-active-img: url("images/minecraft_button_active.png");
+        --ui-border-width: 10px;
+        --ui-slice: 10;
+        --sidebar-bg: transparent;
+        --button-bg: transparent;
+        --button-hover: transparent;
+        text-shadow: 2px 2px 0 #555; /* Ombre grise vers le bas droite */
+      }
+      /* Thème Minefun */
+      body.theme-minefun {
+        --main-font: "VT323Local", monospace;
+        --sidebar-bg: rgba(30, 100, 150, 0.95); /* Bleu technologique */
+        --header-bg: rgba(20, 80, 120, 0.9);
+        --button-bg: #ff8c00; /* Orange contrasté */
+        --button-hover: #ffa500;
+        --border-radius: 4px;
+        font-size: 18px;
+
+        --ui-window-img: url("images/minefun_window_bg.png");
+        --ui-button-img: url("images/minefun_button_normal.png");
+        --ui-button-hover-img: url("images/minefun_button_hover.png");
+        --ui-button-active-img: url("images/minefun_button_active.png");
+        --ui-border-width: 10px;
+        --ui-slice: 10;
+        --sidebar-bg: transparent;
+        --button-bg: transparent;
+        --button-hover: transparent;
+        text-shadow:
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000,
+          1px 1px 0 #000; /* Trait noir autour */
+      }
+      /* Thème Bloxd */
+      body.theme-bloxd {
+        --main-font: "NunitoLocal", sans-serif;
+        --border-radius: 12px;
+
+        --ui-window-img: url("images/bloxd_window_bg.png");
+        --ui-button-img: url("images/bloxd_button_normal.png");
+        --ui-button-hover-img: url("images/bloxd_button_hover.png");
+        --ui-button-active-img: url("images/bloxd_button_active.png");
+        --ui-border-width: 10px;
+        --ui-slice: 10;
+        --sidebar-bg: transparent;
+        --button-bg: transparent;
+        --button-hover: transparent;
+        text-shadow:
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000,
+          1px 1px 0 #000,
+          2px 2px 4px rgba(0, 0, 0, 0.8); /* Trait noir + Ombre foncée */
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: var(--main-font);
+        background: #000000 url("backgrounds/space.jpg") fixed center center /
+          cover no-repeat;
+      }
+      #header {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--header-bg);
+        color: #fff;
+        padding: 12px 30px;
+        border-radius: var(--border-radius);
+        font-size: 28px;
+        font-weight: bold;
+        z-index: 1000;
+        text-shadow: 2px 2px 4px black;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      }
+      #creator {
+        font-size: 18px;
+        margin-top: 8px;
+        font-style: italic;
+      }
+      #coords-display {
+        position: absolute;
+        top: 15px;
+        left: 60px;
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        text-shadow:
+          0 0 4px #000,
+          0 0 4px #000,
+          0 0 4px #000; /* Contraste fort */
+        z-index: 1000;
+        pointer-events: none;
+      }
+      #zoom-display {
+        position: absolute;
+        top: 40px;
+        left: 60px;
+        color: white;
+        font-size: 18px;
+        font-weight: bold;
+        text-shadow:
+          0 0 4px #000,
+          0 0 4px #000,
+          0 0 4px #000;
+        z-index: 1000;
+        pointer-events: none;
+      }
+      #scale-display {
+        position: absolute;
+        top: 85px;
+        left: 60px;
+        z-index: 1000;
+        pointer-events: none;
+      }
+      .scale-container {
+        position: relative;
+      }
+      .scale-line {
+        position: absolute;
+        left: 0;
+        height: 8px;
+        box-sizing: border-box;
+        border-left: 2px solid white;
+        border-right: 2px solid white;
+        filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); /* Ombre sur les lignes */
+      }
+      .scale-up {
+        top: 0;
+        border-bottom: 2px solid white;
+      }
+      .scale-down {
+        top: 8px;
+        border-top: 2px solid white;
+      }
+      .scale-text {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap; /* Empêche le texte de passer à la ligne */
+        text-align: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: white;
+        text-shadow:
+          0 0 4px #000,
+          0 0 4px #000,
+          0 0 4px #000; /* Contraste fort */
+      }
+      .text-up {
+        bottom: 100%;
+        margin-bottom: 2px;
+      }
+      .text-down {
+        top: 100%;
+        margin-top: 2px;
+      }
+      #map {
+        height: 100vh;
+        width: 100%;
+      }
+      #sidebar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 70px;
+        background: var(--sidebar-bg);
+        color: var(--text-color);
+        padding: 0; /* Le padding est géré par les enfants pour le layout flex */
+        border-radius: 0;
+        z-index: 1000;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+        height: 100vh;
+        max-height: none;
+        display: flex; /* Active le mode Flexbox */
+        flex-direction: column; /* Empile titre et contenu verticalement */
+        overflow: hidden; /* Empêche le scroll sur le conteneur principal */
+        transition: width 0.3s ease;
+
+        /* Logique pour l'image de fond personnalisée (9-slice) */
+        border: var(--ui-border-width) solid transparent;
+        border-image: var(--ui-window-img) var(--ui-slice) fill stretch;
+        box-sizing: border-box; /* Important pour que le padding soit inclus dans la hauteur */
+      }
+      #sidebar:hover,
+      #sidebar.locked {
+        width: 340px;
+      }
+      /* Nouveau conteneur pour le contenu défilant */
+      /* Nouveau conteneur pour le contenu défilant */
+      #sidebar-content {
+        overflow-y: auto;
+        overflow-x: hidden;
+        flex-grow: 1;
+        padding: 0; /* Important : on enlève les marges internes */
+        min-height: 0; /* Important : active le scroll si bloqué */
+      }
+
+      /* Wrapper pour la ligne du menu (Icone + Bouton) */
+      .menu-wrapper {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        margin: 5px 0;
+        padding: 5px 0 5px 2px; /* Ajustement ici : 2px à gauche */
+        height: 60px;
+        cursor: pointer;
+        box-sizing: border-box;
+      }
+
+      .menu-wrapper:hover,
+      .menu-wrapper.active {
+        background: rgba(255, 255, 255, 0.1); /* Feedback visuel sur la ligne */
+      }
+
+      /* Le bouton ne contient plus que le texte */
+      .menu-btn {
+        background: rgba(0, 0, 0, 0.3);
+        width: 100%;
+        padding: 10px;
+        font-size: 16px;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none; /* Le clic est géré par le wrapper */
+        opacity: 0 !important; /* Force le masquage par défaut */
+        transition: opacity 0.2s;
+      }
+      /* Styles des icônes */
+      .menu-icon {
+        width: 48px;
+        height: 48px;
+        background-image: url("images/Menu barre de tache.png");
+        background-repeat: no-repeat;
+        display: inline-block;
+        margin-right: 10px;
+        flex-shrink: 0;
+      }
+      .icon-overview {
+        background-position: 0 0;
+      }
+      .icon-points {
+        background-position: 0 -48px;
+      }
+      .icon-search {
+        background-position: 0 -96px;
+      }
+      .icon-chunks {
+        background-position: 0 -144px;
+      }
+      .icon-paint {
+        background-position: 0 -192px;
+      }
+      .icon-settings {
+        background-position: 0 -240px;
+      }
+      .icon-save {
+        background-position: 0 -288px;
+      }
+      .icon-share {
+        background-position: 0 -336px;
+      }
+
+      #sidebar:hover .menu-btn,
+      #sidebar.locked .menu-btn {
+        opacity: 1 !important;
+      }
+
+      .tab {
+        display: none;
+        padding: 10px; /* On remet l'espace ici pour le contenu */
+      }
+
+      .tab.active {
+        display: none; /* Caché par défaut même si actif */
+      }
+      #sidebar:hover .tab.active,
+      #sidebar.locked .tab.active {
+        display: block; /* Affiché seulement si la sidebar est déployée */
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        margin: 6px 0;
+        padding: 10px;
+        box-sizing: border-box;
+        border-radius: var(--border-radius);
+        border: none;
+      }
+      select {
+        /* Style pour le menu déroulant avec image */
+        border: var(--ui-border-width) solid transparent;
+        border-image: var(--ui-select-img) var(--ui-slice) fill stretch;
+        background: transparent;
+        color: black; /* Lettres noires sur fond blanc pour les menus */
+        font-family: var(--main-font);
+        cursor: pointer;
+      }
+      button {
+        background: var(--button-bg);
+        color: white;
+        border: none;
+        padding: 12px;
+        margin: 6px 0;
+        cursor: pointer;
+        border-radius: var(--border-radius);
+        width: 100%;
+        font-size: 15px;
+        font-family: var(
+          --main-font
+        ); /* Force l'utilisation de la police du thème */
+        text-shadow: inherit; /* Force l'utilisation de l'ombre du thème */
+
+        /* Logique pour l'image de bouton personnalisée */
+        border: var(--ui-border-width) solid transparent;
+        border-image: var(--ui-button-img) var(--ui-slice) fill stretch;
+      }
+      button:hover {
+        background: var(--button-hover);
+        border-image-source: var(--ui-button-hover-img);
+      }
+      button:active {
+        border-image-source: var(--ui-button-active-img);
+      }
+      /* Style pour le bouton d'onglet actif */
+      .tab-buttons button.active {
+        border-image-source: var(--ui-button-active-img);
+        filter: brightness(1.1); /* Légèrement plus brillant */
+      }
+      hr {
+        border-color: #d2691e;
+        margin: 15px 0;
+      }
+      /* .leaflet-container { background: #228B22 !important; } */
+      .leaflet-container {
+        background: transparent !important;
+      }
+      .axis-label {
+        background: transparent;
+        border: none;
+        font-size: 20px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 2px 2px 4px black;
+      }
+      #right-header {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        width: 340px; /* Même largeur que la sidebar */
+        background: rgba(139, 69, 19, 0.8);
+        color: #fff;
+        padding: 12px 20px;
+        border-radius: 15px;
+        text-align: center;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      }
+      #right-header .title {
+        font-size: 28px;
+        font-weight: bold;
+        text-shadow: 2px 2px 4px black;
+      }
+      #right-header .creator {
+        font-size: 14px;
+        margin-top: 8px;
+        font-style: italic;
+        opacity: 0.9;
+      }
+      #sidebar-title {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.2);
+        color: #fff;
+        padding: 15px 30px;
+        text-align: center;
+        border-radius: 15px;
+        z-index: 1001; /* Pour être au-dessus de tout */
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+
+        /* Image de fond du titre (stele) */
+        background-image: url("images/stele.png");
+        background-size: 100% 100%;
+      }
+
+      #sidebar-title .title {
+        font-size: 26px;
+        font-weight: bold;
+        text-shadow: 2px 2px 4px black;
+      }
+      #sidebar-title .creator {
+        font-size: 14px;
+        margin-top: 6px;
+        font-style: italic;
+        opacity: 0.9;
+      }
+
+      .paint-block-overlay {
+        image-rendering: pixelated; /* Garde le pixel art net */
+        box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.5); /* Ombre plus visible */
+      }
+
+      /* Modal de sélection de jeu */
+      #game-selector-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .game-selector-content {
+        background: #333; /* Couleur de fond de secours */
+        padding: 40px;
+        text-align: center;
+        color: white;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        /* Utilisation de l'image personnalisée */
+        border: 10px solid transparent;
+        border-image: url("images/game_selector_bg.png") 10 fill stretch;
+      }
+      .game-btn {
+        display: block;
+        width: 200px;
+        margin: 15px auto;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+        border: 10px solid transparent; /* Espace pour l'image de bordure */
+        background-clip: padding-box;
+      }
+      /* Styles spécifiques pour les boutons du sélecteur de jeu */
+      .btn-minecraft {
+        border-image: url("images/minecraft_button_normal.png") 10 fill stretch;
+        font-family: "Minecraftia", monospace;
+        text-shadow: 2px 2px 0 #555;
+      }
+      .btn-minecraft:hover {
+        border-image-source: url("images/minecraft_button_hover.png");
+      }
+
+      .btn-bloxd {
+        border-image: url("images/bloxd_button_normal.png") 10 fill stretch;
+        font-family: "NunitoLocal", sans-serif;
+        text-shadow:
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000,
+          1px 1px 0 #000,
+          2px 2px 4px rgba(0, 0, 0, 0.8);
+      }
+      .btn-bloxd:hover {
+        border-image-source: url("images/bloxd_button_hover.png");
+      }
+
+      .btn-minefun {
+        border-image: url("images/minefun_button_normal.png") 10 fill stretch;
+        font-family: "VT323Local", monospace;
+        text-shadow:
+          -1px -1px 0 #000,
+          1px -1px 0 #000,
+          -1px 1px 0 #000,
+          1px 1px 0 #000;
+      }
+      .btn-minefun:hover {
+        border-image-source: url("images/minefun_button_hover.png");
+      }
+
+      /* Modal de configuration de carte */
+      #map-setup-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 9998; /* Juste sous le game selector si besoin */
+        display: none;
+        justify-content: center;
+        align-items: center;
+      }
+      .map-setup-content {
+        /* Sera stylisé dynamiquement selon le thème */
+        padding: 40px;
+        text-align: center;
+        color: white;
+        width: 400px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Modal de sélection -->
+    <div id="game-selector-modal">
+      <div class="game-selector-content">
+        <h2 style="margin-top: 0">Choisissez votre jeu</h2>
+        <div
+          style="
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-style: italic;
+            color: white;
+          "
+        >
+          (Non affilié à Minecraft, Bloxd, Minefun ou tout autre jeu)
+        </div>
+        <button
+          class="game-btn btn-minecraft"
+          onclick="selectGame('minecraft')"
+        >
+          Style MINECRAFT-Like
+        </button>
+        <div
+          style="
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+          "
+        >
+          (Non affilié)
+        </div>
+        <button class="game-btn btn-bloxd" onclick="selectGame('bloxd')">
+          Style BLOXD-Like
+        </button>
+        <div
+          style="
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+          "
+        >
+          (Non affilié)
+        </div>
+        <button class="game-btn btn-minefun" onclick="selectGame('minefun')">
+          Style MINEFUN-Like
+        </button>
+        <div
+          style="
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+          "
+        >
+          (Non affilié)
+        </div>
+
+        <div style="margin-top: 20px; font-size: 14px">
+          <label>
+            <input
+              type="checkbox"
+              id="remember-game"
+              style="width: auto; margin-right: 8px"
+            />
+            Ne plus afficher ce message (choix auto)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de configuration de carte (Nouveau / Charger) -->
+    <div id="map-setup-modal">
+      <div class="map-setup-content" id="map-setup-box">
+        <h2>Bienvenue sur MBM Map</h2>
+        <p>Aucune carte détectée. Que voulez-vous faire ?</p>
+
+        <input
+          type="text"
+          id="new-map-name"
+          placeholder="Nom de la nouvelle carte"
+          style="color: black"
+        />
+        <input
+          type="number"
+          id="new-map-radius"
+          value="400000"
+          placeholder="Rayon (ex: 400000)"
+          style="color: black"
+        />
+        <button onclick="createNewMap()">Créer une nouvelle carte</button>
+        <hr style="border-color: rgba(255, 255, 255, 0.3)" />
+        <button onclick="document.getElementById('import-file').click()">
+          Charger une sauvegarde
+        </button>
+        <input
+          type="file"
+          id="import-file"
+          style="display: none"
+          onchange="handleFileImport(this)"
+        />
+      </div>
+    </div>
+
+    <div id="coords-display">X: 0 Z: 0</div>
+    <div id="zoom-display">Niveau de zoom actuel : 0</div>
+    <div id="scale-display"></div>
+    <div id="map"></div>
+
+    <div id="sidebar-title">
+      <div class="title" id="app-title">MBM Interactive Map</div>
+      <div class="creator">Created by Godefroy de Malfete - MONTMIRAIL 784</div>
+    </div>
+
+    <div id="sidebar">
+      <div id="sidebar-content">
+        <div class="tab-buttons">
+          <div class="menu-wrapper" onclick="showFullWorld()">
+            <span class="menu-icon icon-overview"></span>
+            <button class="menu-btn">
+              <span class="label">Vue d'ensemble</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('points', this)">
+            <span class="menu-icon icon-points"></span>
+            <button class="menu-btn">
+              <span class="label">Points</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('search', this)">
+            <span class="menu-icon icon-search"></span>
+            <button class="menu-btn">
+              <span class="label">Recherche</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('chunks', this)">
+            <span class="menu-icon icon-chunks"></span>
+            <button class="menu-btn">
+              <span class="label">Chunks</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('paint', this)">
+            <span class="menu-icon icon-paint"></span>
+            <button class="menu-btn">
+              <span class="label">Paint</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('settings', this)">
+            <span class="menu-icon icon-settings"></span>
+            <button class="menu-btn">
+              <span class="label">Paramètres</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="openTab('save-import', this)">
+            <span class="menu-icon icon-save"></span>
+            <button class="menu-btn">
+              <span class="label">Sauvegarde / Import</span>
+            </button>
+          </div>
+          <div class="menu-wrapper" onclick="shareMap()">
+            <span class="menu-icon icon-share"></span>
+            <button class="menu-btn" style="background: #4caf50">
+              <span class="label">Partager</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="points" class="tab">
+          <h3>Ajouter / Modifier un point</h3>
+          <input id="label" type="text" placeholder="Libellé" />
+          <input id="x" type="number" placeholder="X" />
+          <input id="y" type="number" placeholder="Y" />
+          <input id="z" type="number" placeholder="Z" />
+          <select id="type">
+            <option value="protect">Bases Protects (vert)</option>
+            <option value="moi">Mes bases (cyan)</option>
+            <option value="pillee">Pillée/Ruinée (rouge)</option>
+            <option value="monument">Monuments (blanc)</option>
+            <option value="bedrock">Passage BedRock (noir)</option>
+            <option value="inconnu">État inconnu (orange)</option>
+            <option value="ami">Base amis (rose)</option>
+            <option value="tp">TP/Sethome (violet)</option>
+            <option value="spawn">Spawns Débutants (jaune)</option>
+            <option value="ruines">Ruines du jeu (gris)</option>
+          </select>
+          <input id="etat" type="text" placeholder="État supplémentaire" />
+          <button onclick="addMarker()">Ajouter / Modifier le point</button>
+        </div>
+
+        <div id="search" class="tab">
+          <h3>Recherche de points</h3>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Tapez un nom (recherche floue)"
+            oninput="searchPoints()"
+          />
+          <select
+            id="point-list"
+            size="10"
+            onclick="selectPointFromList()"
+            style="width: 100%; height: 250px; margin-top: 10px"
+          ></select>
+        </div>
+
+        <div id="chunks" class="tab">
+          <h3>Colorisation de chunks</h3>
+          <p>Cliquez sur la carte quand zoomé pour colorier.</p>
+          <select id="chunk-color-select">
+            <option value="turquoise">Mes chunks (turquoise)</option>
+            <option value="rose">Chunks amie (rose)</option>
+            <option value="jaune">Autres (jaune)</option>
+            <option value="neutre">Effacer / neutre</option>
+          </select>
+        </div>
+        <div id="settings" class="tab">
+          <h3>Paramètres</h3>
+
+          <!-- 1. Nouvelle Carte -->
+          <button
+            onclick="startNewMapProcess()"
+            style="background: #d32f2f; margin-bottom: 15px"
+          >
+            Nouvelle Carte (Reset)
+          </button>
+
+          <!-- 2. Cacher les libellés -->
+          <button id="toggle-labels-btn" onclick="toggleLabels()">
+            Cacher les libellés
+          </button>
+
+          <hr />
+
+          <!-- 3. Filtres (Dropdown) -->
+          <details
+            style="
+              background: rgba(0, 0, 0, 0.2);
+              padding: 10px;
+              border-radius: var(--border-radius);
+              margin-bottom: 15px;
+              border: 1px solid rgba(255, 255, 255, 0.1);
+            "
+          >
+            <summary style="cursor: pointer; font-weight: bold; outline: none">
+              Filtres
+            </summary>
+            <div style="margin-top: 10px">
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('protect')"
+                />
+                Bases Protects</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('moi')"
+                />
+                Mes bases</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('pillee')"
+                />
+                Pillée/Ruinée</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('monument')"
+                />
+                Monuments</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('bedrock')"
+                />
+                Passage BedRock</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('inconnu')"
+                />
+                État inconnu</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('ami')"
+                />
+                Base amis</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input type="checkbox" checked onchange="toggleFilter('tp')" />
+                TP/Sethome</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('spawn')"
+                />
+                Spawns Débutants</label
+              >
+              <label style="display: block; margin: 8px 0"
+                ><input
+                  type="checkbox"
+                  checked
+                  onchange="toggleFilter('ruines')"
+                />
+                Ruines du jeu</label
+              >
+            </div>
+          </details>
+
+          <!-- 4. Fond de carte -->
+          <label style="margin-top: 10px; display: block"
+            ><strong>Fond de carte (parchemin)</strong></label
+          >
+          <select id="parchment-select" onchange="changeParchment()">
+            <option value="parchment.png">Parchemin</option>
+            <option value="pixel.png">Parchemin 16bits</option>
+            <option value="treasure.png">Carte tresor</option>
+            <option value="seamap.png">Carte marine</option>
+            <option value="tactic.png">Carte tactique</option>
+            <option value="topo.png">Carte topographique</option>
+            <option value="nothing.png">Sans carte</option>
+          </select>
+
+          <!-- 5. Fond d'écran -->
+          <label><strong>Fond d'écran (arrière-plan fixe)</strong></label>
+          <select id="background-select" onchange="changeBackground()">
+            <option value="space.jpg">Etoiles</option>
+            <option value="nebula.jpg">Nébuleuse</option>
+            <option value="minecraft.jpg">Minecraft</option>
+            <option value="bloxd.jpg">Bloxd</option>
+            <option value="minefun.jpg">Minefun</option>
+            <option value="vectari.jpg">Vectaria</option>
+            <option value="black.jpg">Noir uni</option>
+          </select>
+
+          <!-- 6. Jeu Actuel -->
+          <label><strong>Jeu Actuel</strong></label>
+          <select id="game-select" onchange="changeGameFromSettings()">
+            <option value="minecraft">Style MINECRAFT-Like</option>
+            <option value="bloxd">Style BLOXD-Like</option>
+            <option value="minefun">Style MINEFUN-Like</option>
+          </select>
+          <button
+            onclick="resetGameChoice()"
+            style="background: #555; font-size: 12px; margin-top: 5px"
+          >
+            Réafficher le choix au démarrage
+          </button>
+        </div>
+        <div id="paint" class="tab">
+          <h3>Mode Paint (zoom 4 uniquement)</h3>
+          <p>
+            Posez sur la carte les blocs que vous avez sélectionné à l'aide de
+            l'outil pinceau.
+          </p>
+          <p
+            style="
+              font-size: 13px;
+              font-style: italic;
+              color: #ccc;
+              margin-top: -10px;
+              margin-bottom: 15px;
+            "
+          >
+            (Raccourcis : Ctrl+Z pour annuler, Ctrl+X pour rétablir - Max 5
+            actions)
+          </p>
+
+          <div
+            style="
+              margin-bottom: 10px;
+              display: flex;
+              align-items: center;
+              gap: 10px;
+            "
+          >
+            <label for="paint-level" style="font-weight: bold"
+              >Niveau (Hauteur) :</label
+            >
+            <input
+              type="number"
+              id="paint-level"
+              value="0"
+              min="0"
+              max="10"
+              style="width: 60px; padding: 5px; color: black"
+            />
+            <span style="font-size: 12px; color: #ccc">(0 = Sol)</span>
+          </div>
+          <div style="font-size: 12px; color: #aaa; margin-bottom: 10px">
+            Astuce : Augmentez le niveau pour empiler des blocs. La gomme efface
+            le niveau sélectionné.
+          </div>
+
+          <div
+            id="paint-palette"
+            style="display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0"
+          >
+            <!-- La palette sera générée par JS -->
+          </div>
+
+          <p
+            id="paint-status"
+            style="margin-top: 10px; font-style: italic; color: #aaa"
+          >
+            Mode Paint désactivé (zoom requis : 4)
+          </p>
+        </div>
+        <div id="save-import" class="tab">
+          <h3>Sauvegarde & Partage</h3>
+          <label
+            >Nom de la carte :
+            <input
+              type="text"
+              id="map-name-input"
+              onchange="updateMapName()"
+              style="color: black"
+          /></label>
+
+          <div style="margin: 10px 0; font-size: 14px">
+            <strong>Quoi sauvegarder ?</strong><br />
+            <label
+              ><input type="checkbox" id="save-points" checked /> Points</label
+            >
+            <label
+              ><input type="checkbox" id="save-chunks" checked /> Chunks</label
+            >
+            <label
+              ><input type="checkbox" id="save-paint" checked /> Dessins
+              (Paint)</label
+            >
+          </div>
+
+          <button onclick="exportDataFile()">
+            💾 Sauvegarder (Fichier .mbm)
+          </button>
+
+          <hr />
+          <h3>Importer</h3>
+          <textarea
+            id="import"
+            rows="5"
+            placeholder="Coller le JSON ici ou utiliser le bouton"
+            style="color: black"
+          ></textarea>
+          <button onclick="importDataText()">Importer Texte</button>
+          <button
+            onclick="document.getElementById('import-file-sidebar').click()"
+          >
+            Importer Fichier
+          </button>
+          <input
+            type="file"
+            id="import-file-sidebar"
+            style="display: none"
+            onchange="handleFileImport(this)"
+          />
+        </div>
+      </div>
+      <!-- Fin sidebar-content -->
+    </div>
+
+    <script>
+      let WORLD_RADIUS = 400000;
+      const CHUNK_SIZE = 32;
+      let parchmentLayer = null; // Permet de supprimer l'ancien parchemin avant d'en ajouter un nouveau
+      let chunkModeActive = false; // Vrai seulement quand l'onglet Chunks est ouvert
+      function changeParchment() {
+        if (parchmentLayer) {
+          map.removeLayer(parchmentLayer);
+        }
+        const paintColors = [
+          { name: "Pierre", color: "#888888" },
+          { name: "Herbe", color: "#7EC850" },
+          { name: "Terre", color: "#8B4513" },
+          { name: "Bois clair", color: "#D4A76A" },
+          { name: "Bois foncé", color: "#8B5A2B" },
+          { name: "Eau", color: "#4169E1" },
+          { name: "Neige", color: "#FFFFFF" },
+          { name: "Diamant", color: "#40E0D0" },
+          { name: "Fer", color: "#C0C0C0" },
+          { name: "Or", color: "#FFD700" },
+          { name: "Pierre de lune", color: "#E6E6FA" },
+          { name: "Diorite", color: "#F5F5F5" },
+          { name: "Faille (noir)", color: "#000000" },
+          { name: "Lave", color: "#FF4500" },
+          { name: "Sable", color: "#F4E4BC" },
+        ];
+        const sel = document.getElementById("parchment-select").value;
+        const padding = WORLD_RADIUS * 0.2; // 20% de dépassement (change si tu veux)
+        const overlayBounds = L.latLngBounds(
+          L.latLng(-WORLD_RADIUS - padding, -WORLD_RADIUS - padding),
+          L.latLng(WORLD_RADIUS + padding, WORLD_RADIUS + padding),
+        );
+
+        parchmentLayer = L.imageOverlay(`backgrounds/${sel}`, overlayBounds, {
+          opacity: 1.0,
+          interactive: false,
+          noWrap: true,
+          pane: "parchmentPane", // Utilise le pane personnalisé
+        })
+          .addTo(map)
+          .bringToBack();
+      }
+      function getBounds() {
+        return L.latLngBounds(
+          L.latLng(-WORLD_RADIUS, -WORLD_RADIUS),
+          L.latLng(WORLD_RADIUS, WORLD_RADIUS),
+        );
+      }
+
+      let bounds = getBounds();
+
+      var map = L.map("map", {
+        crs: L.CRS.Simple,
+        minZoom: -13,
+        maxZoom: 6,
+        maxBounds: bounds,
+        maxBoundsViscosity: 1.0, // Bloque totalement le dépassement
+      });
+      map.attributionControl.setPrefix(""); // Supprime le texte "Leaflet" et le drapeau ukrainien
+      map.setMaxBounds(bounds); // Force les limites strictes
+
+      // Création des panes pour gérer l'ordre d'affichage (z-index)
+      map.createPane("parchmentPane");
+      map.getPane("parchmentPane").style.zIndex = 100; // Tout en bas
+
+      map.createPane("grassPane");
+      map.getPane("grassPane").style.zIndex = 300; // Au-dessus du parchemin, sous le dessin
+      // overlayPane (dessins) est à 400 par défaut
+
+      map.createPane("paintPane");
+      map.getPane("paintPane").style.zIndex = 350; // Entre l'herbe et les overlays (grilles)
+
+      // Spawn
+      // Contour noir pour le contraste (visible sur fond clair)
+      L.rectangle(
+        [
+          [-192, -192],
+          [192, 192],
+        ],
+        { color: "#000", weight: 7, fillOpacity: 0, dashArray: "20, 15" },
+      ).addTo(map);
+
+      // Ligne blanche par dessus
+      L.rectangle(
+        [
+          [-192, -192],
+          [192, 192],
+        ],
+        { color: "#FFF", weight: 3, fillOpacity: 0, dashArray: "20, 15" },
+      ).addTo(map);
+
+      // Grille
+      var gridLayer = L.layerGroup().addTo(map);
+      var blockGridLayer = L.layerGroup().addTo(map); // Nouvelle grille pour les blocs au zoom 4
+      function updateGrid() {
+        gridLayer.clearLayers();
+
+        const b = map.getBounds();
+        const step10k = 10000;
+        const step100k = 100000;
+
+        // Limite aux bords du monde
+        const minX10k = Math.max(
+          Math.floor(b.getWest() / step10k) * step10k,
+          -WORLD_RADIUS,
+        );
+        const maxX10k = Math.min(
+          Math.ceil(b.getEast() / step10k) * step10k,
+          WORLD_RADIUS,
+        );
+        const minZ10k = Math.max(
+          Math.floor(b.getSouth() / step10k) * step10k,
+          -WORLD_RADIUS,
+        );
+        const maxZ10k = Math.min(
+          Math.ceil(b.getNorth() / step10k) * step10k,
+          WORLD_RADIUS,
+        );
+
+        for (let x = minX10k; x <= maxX10k; x += step10k) {
+          L.polyline(
+            [
+              [minZ10k, x],
+              [maxZ10k, x],
+            ],
+            { color: "#8B4513", weight: 1, opacity: 0.6 },
+          ).addTo(gridLayer);
+        }
+        for (let z = minZ10k; z <= maxZ10k; z += step10k) {
+          L.polyline(
+            [
+              [z, minX10k],
+              [z, maxX10k],
+            ],
+            { color: "#8B4513", weight: 1, opacity: 0.6 },
+          ).addTo(gridLayer);
+        }
+
+        const minX100k = Math.max(
+          Math.floor(b.getWest() / step100k) * step100k,
+          -WORLD_RADIUS,
+        );
+        const maxX100k = Math.min(
+          Math.ceil(b.getEast() / step100k) * step100k,
+          WORLD_RADIUS,
+        );
+        const minZ100k = Math.max(
+          Math.floor(b.getSouth() / step100k) * step100k,
+          -WORLD_RADIUS,
+        );
+        const maxZ100k = Math.min(
+          Math.ceil(b.getNorth() / step100k) * step100k,
+          WORLD_RADIUS,
+        );
+
+        for (let x = minX100k; x <= maxX100k; x += step100k) {
+          L.polyline(
+            [
+              [minZ100k, x],
+              [maxZ100k, x],
+            ],
+            { color: "#000", weight: 3, opacity: 0.8 },
+          ).addTo(gridLayer);
+        }
+        for (let z = minZ100k; z <= maxZ100k; z += step100k) {
+          L.polyline(
+            [
+              [z, minX100k],
+              [z, maxX100k],
+            ],
+            { color: "#000", weight: 3, opacity: 0.8 },
+          ).addTo(gridLayer);
+        }
+
+        // Axes
+        L.polyline(
+          [
+            [-WORLD_RADIUS, 0],
+            [WORLD_RADIUS, 0],
+          ],
+          { color: "#FF0000", weight: 4 },
+        ).addTo(gridLayer);
+        L.polyline(
+          [
+            [0, -WORLD_RADIUS],
+            [0, WORLD_RADIUS],
+          ],
+          { color: "#0000FF", weight: 4 },
+        ).addTo(gridLayer);
+
+        L.marker([0, WORLD_RADIUS + 15000], {
+          icon: L.divIcon({ html: "<b>Z+</b>", className: "axis-label" }),
+        }).addTo(gridLayer);
+        L.marker([0, -WORLD_RADIUS - 15000], {
+          icon: L.divIcon({ html: "<b>Z-</b>", className: "axis-label" }),
+        }).addTo(gridLayer);
+        L.marker([WORLD_RADIUS + 15000, 0], {
+          icon: L.divIcon({ html: "<b>X+</b>", className: "axis-label" }),
+        }).addTo(gridLayer);
+        L.marker([-WORLD_RADIUS - 15000, 0], {
+          icon: L.divIcon({ html: "<b>X-</b>", className: "axis-label" }),
+        }).addTo(gridLayer);
+      }
+      function updateBlockGrid() {
+        blockGridLayer.clearLayers();
+
+        // Affiche la grille des blocs à partir du zoom 3
+        if (map.getZoom() < 3) return;
+
+        const b = map.getBounds();
+
+        // Arrondi aux blocs entiers
+        const minX = Math.ceil(b.getWest());
+        const maxX = Math.floor(b.getEast());
+        const minZ = Math.ceil(b.getSouth());
+        const maxZ = Math.floor(b.getNorth());
+
+        // Lignes verticales (X)
+        for (let x = minX; x <= maxX; x++) {
+          L.polyline(
+            [
+              [minZ, x],
+              [maxZ, x],
+            ],
+            {
+              color: "#666",
+              weight: 1,
+              opacity: 0.3,
+            },
+          ).addTo(blockGridLayer);
+        }
+
+        // Lignes horizontales (Z)
+        for (let z = minZ; z <= maxZ; z++) {
+          L.polyline(
+            [
+              [z, minX],
+              [z, maxX],
+            ],
+            {
+              color: "#666",
+              weight: 1,
+              opacity: 0.3,
+            },
+          ).addTo(blockGridLayer);
+        }
+      }
+
+      // Appelle la fonction à chaque zoom/move
+      map.on("zoomend moveend", updateBlockGrid);
+      map.on("zoomend moveend", updateGrid);
+
+      // Chunks à -1
+      var chunkGrid = L.layerGroup().addTo(map);
+      var coloredChunks = L.layerGroup().addTo(map);
+      let chunkColors = {}; // Sera chargé dynamiquement par loadGameData()
+
+      const colorMap = {
+        turquoise: "#00bcd4",
+        rose: "#e91e63",
+        jaune: "#ffeb3b",
+        neutre: "#cccccc",
+      };
+
+      function updateChunkGrid() {
+        chunkGrid.clearLayers();
+        coloredChunks.clearLayers();
+        const zoom = map.getZoom();
+        if (zoom < -1) return;
+
+        // Ne dessine les couleurs que si on n'est pas en zoom 5/6, OU si l'onglet chunk est actif
+        const shouldDrawColoredChunks = !(
+          zoom >= 5 &&
+          zoom <= 6 &&
+          !chunkModeActive
+        );
+
+        const b = map.getBounds();
+        const minX = Math.max(
+          Math.floor(b.getWest() / CHUNK_SIZE) * CHUNK_SIZE,
+          -WORLD_RADIUS,
+        );
+        const maxX = Math.min(
+          Math.ceil(b.getEast() / CHUNK_SIZE) * CHUNK_SIZE,
+          WORLD_RADIUS,
+        );
+        const minZ = Math.max(
+          Math.floor(b.getSouth() / CHUNK_SIZE) * CHUNK_SIZE,
+          -WORLD_RADIUS,
+        );
+        const maxZ = Math.min(
+          Math.ceil(b.getNorth() / CHUNK_SIZE) * CHUNK_SIZE,
+          WORLD_RADIUS,
+        );
+
+        for (let x = minX; x < maxX; x += CHUNK_SIZE) {
+          for (let z = minZ; z < maxZ; z += CHUNK_SIZE) {
+            const key = `${x}_${z}`;
+            if (
+              shouldDrawColoredChunks &&
+              chunkColors[key] &&
+              chunkColors[key] !== "neutre"
+            ) {
+              L.rectangle(
+                [
+                  [z, x],
+                  [z + CHUNK_SIZE, x + CHUNK_SIZE],
+                ],
+                {
+                  color: colorMap[chunkColors[key]],
+                  fillColor: colorMap[chunkColors[key]],
+                  fillOpacity: 0.3,
+                  weight: 1,
+                },
+              ).addTo(coloredChunks);
+            }
+            L.rectangle(
+              [
+                [z, x],
+                [z + CHUNK_SIZE, x + CHUNK_SIZE],
+              ],
+              { color: "#555", weight: 1, fillOpacity: 0 },
+            ).addTo(chunkGrid);
+          }
+        }
+      }
+
+      map.on("zoomend moveend", updateChunkGrid);
+      let lineStart = null; // Pour stocker le début de la ligne
+      let currentColor = "turquoise";
+      let isDrawingLine = false;
+      let linePreviewLayer = L.layerGroup().addTo(map);
+
+      // --- Système d'Historique (Undo/Redo) ---
+      let paintHistory = [];
+      let historyStep = -1;
+      const MAX_HISTORY = 5;
+
+      function getBlockIndexAt(x, z, level) {
+        let idx = null;
+        paintLayer.eachLayer((layer) => {
+          if (
+            layer.options.blockPos &&
+            layer.options.blockPos.x === x &&
+            layer.options.blockPos.z === z &&
+            layer.options.blockPos.level === level
+          ) {
+            idx = layer.options.blockIndex;
+          }
+        });
+        return idx;
+      }
+
+      function setBlock(x, z, index, level) {
+        if (index === null) {
+          // Effacer
+          paintLayer.eachLayer((layer) => {
+            if (
+              layer.options.blockPos &&
+              layer.options.blockPos.x === x &&
+              layer.options.blockPos.z === z &&
+              layer.options.blockPos.level === level
+            ) {
+              paintLayer.removeLayer(layer);
+            }
+          });
+        } else {
+          // Peindre (addPaintBlock gère déjà la suppression de l'ancien si présent)
+          addPaintBlock(x, z, index, level);
+        }
+      }
+
+      function executePaintAction(changes) {
+        // changes est un tableau de {x, z, oldIndex, newIndex}
+        if (changes.length === 0) return;
+
+        // Appliquer les changements visuels
+        changes.forEach((c) => setBlock(c.x, c.z, c.newIndex, c.level));
+
+        // Mise à jour de l'historique
+        if (historyStep < paintHistory.length - 1) {
+          paintHistory = paintHistory.slice(0, historyStep + 1);
+        }
+        paintHistory.push(changes);
+        if (paintHistory.length > MAX_HISTORY) {
+          paintHistory.shift();
+        } else {
+          historyStep++;
+        }
+        historyStep = paintHistory.length - 1;
+      }
+
+      function undoPaint() {
+        if (historyStep < 0) return;
+        const changes = paintHistory[historyStep];
+        changes.forEach((c) => setBlock(c.x, c.z, c.oldIndex, c.level)); // On remet l'ancien
+        historyStep--;
+      }
+
+      function redoPaint() {
+        if (historyStep >= paintHistory.length - 1) return;
+        historyStep++;
+        const changes = paintHistory[historyStep];
+        changes.forEach((c) => setBlock(c.x, c.z, c.newIndex, c.level)); // On remet le nouveau
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (!paintModeActive) return;
+        // Ctrl + Z
+        if (e.ctrlKey && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          undoPaint();
+        }
+        // Ctrl + X (pour rétablir, comme demandé)
+        if (e.ctrlKey && e.key.toLowerCase() === "x") {
+          e.preventDefault();
+          redoPaint();
+        }
+      });
+      // ----------------------------------------
+
+      // Image transparente 1x1 pixel pour servir de support au background
+      const BLANK_IMAGE =
+        "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+      // Fonction utilitaire pour poser un bloc proprement
+      function addPaintBlock(x, z, blockIndex, level = 0) {
+        // Supprime s'il y a déjà un bloc ici À CE NIVEAU
+        paintLayer.eachLayer((layer) => {
+          if (
+            layer.options.blockPos &&
+            layer.options.blockPos.x === x &&
+            layer.options.blockPos.z === z &&
+            layer.options.blockPos.level === level
+          ) {
+            paintLayer.removeLayer(layer);
+          }
+        });
+
+        const overlay = L.imageOverlay(
+          BLANK_IMAGE,
+          [
+            [z, x],
+            [z + 1, x + 1],
+          ],
+          {
+            interactive: false,
+            className: "paint-block-overlay",
+            blockPos: { x, z },
+            blockIndex: blockIndex, // On stocke l'index pour la pipette plus tard
+            level: level, // On stocke le niveau
+            pane: `paintPane${level}`, // Utilise le calque spécifique au niveau
+          },
+        );
+
+        // Calcul de la position du sprite (6 colonnes = 100% / 5 espaces = 20% par cran)
+        const col = blockIndex % 6;
+        const row = Math.floor(blockIndex / 6);
+        const bgX = col * 20;
+        const bgY = row * 20;
+
+        overlay.on("add", function () {
+          const img = overlay.getElement();
+          if (img) {
+            img.style.backgroundImage = `url('${GAMES_CONFIG[currentGame].blocksImage}')`;
+            img.style.backgroundSize = "600% 600%"; // La grille fait 6x6 blocs
+            img.style.backgroundPosition = `${bgX}% ${bgY}%`;
+            // Formule Z-Index simplifiée (la priorité du niveau est gérée par les panes)
+            img.style.zIndex = x - 1000 * z;
+          }
+        });
+
+        overlay.addTo(paintLayer);
+      }
+
+      // Helper pour Bresenham (utilisé par l'outil Ligne)
+      function getLinePoints(x0, z0, x1, z1) {
+        const points = [];
+        const dx = Math.abs(x1 - x0);
+        const dz = Math.abs(z1 - z0);
+        const sx = x0 < x1 ? 1 : -1;
+        const sz = z0 < z1 ? 1 : -1;
+        let err = dx - dz;
+        let cx = x0;
+        let cz = z0;
+        while (true) {
+          points.push({ x: cx, z: cz });
+          if (cx === x1 && cz === z1) break;
+          const e2 = 2 * err;
+          if (e2 > -dz) {
+            err -= dz;
+            cx += sx;
+          }
+          if (e2 < dx) {
+            err += dx;
+            cz += sz;
+          }
+        }
+        return points;
+      }
+
+      function drawLinePreview(targetX, targetZ) {
+        linePreviewLayer.clearLayers();
+
+        const points = getLinePoints(
+          lineStart.x,
+          lineStart.z,
+          targetX,
+          targetZ,
+        );
+
+        // Calcul pour le sprite (optimisation: calculé une fois)
+        const col = selectedBlockIndex % 6;
+        const row = Math.floor(selectedBlockIndex / 6);
+        const bgX = col * 20;
+        const bgY = row * 20;
+
+        points.forEach((pt) => {
+          const overlay = L.imageOverlay(
+            BLANK_IMAGE,
+            [
+              [pt.z, pt.x],
+              [pt.z + 1, pt.x + 1],
+            ],
+            {
+              interactive: false,
+              opacity: 0.5, // Semi-visible pour la prévisualisation
+              className: "paint-block-overlay",
+            },
+          );
+          overlay.on("add", function () {
+            const img = overlay.getElement();
+            if (img) {
+              img.style.backgroundImage = `url('${GAMES_CONFIG[currentGame].blocksImage}')`;
+              img.style.backgroundSize = "600% 600%";
+              img.style.backgroundPosition = `${bgX}% ${bgY}%`;
+            }
+          });
+          overlay.addTo(linePreviewLayer);
+        });
+      }
+
+      map.on("mousedown", (e) => {
+        if (!paintModeActive || currentTool !== "line") return;
+        map.dragging.disable(); // Empêche de bouger la carte pendant qu'on dessine
+        isDrawingLine = true;
+        const z = Math.floor(e.latlng.lat);
+        const x = Math.floor(e.latlng.lng);
+        lineStart = { x, z };
+        drawLinePreview(x, z); // Affiche immédiatement le premier bloc
+      });
+
+      map.on("mousemove", (e) => {
+        if (!isDrawingLine || !lineStart) return;
+
+        const z = Math.floor(e.latlng.lat);
+        const x = Math.floor(e.latlng.lng);
+
+        drawLinePreview(x, z);
+      });
+
+      map.on("mouseup", (e) => {
+        if (!isDrawingLine) return;
+        isDrawingLine = false;
+        map.dragging.enable(); // Réactive le déplacement de la carte
+        linePreviewLayer.clearLayers();
+
+        if (lineStart) {
+          const z = Math.floor(e.latlng.lat);
+          const x = Math.floor(e.latlng.lng);
+          const points = getLinePoints(lineStart.x, lineStart.z, x, z);
+
+          const changes = points.map((pt) => ({
+            x: pt.x,
+            z: pt.z,
+            oldIndex: getBlockIndexAt(pt.x, pt.z),
+            newIndex: selectedBlockIndex,
+          }));
+          executePaintAction(changes);
+        }
+        lineStart = null;
+      });
+
+      document
+        .getElementById("chunk-color-select")
+        .addEventListener("change", (e) => (currentColor = e.target.value));
+
+      map.on("click", (e) => {
+        // Priorité aux chunks si onglet Chunks actif
+        if (chunkModeActive && map.getZoom() >= -1) {
+          const x = Math.floor(e.latlng.lng / CHUNK_SIZE) * CHUNK_SIZE;
+          const z = Math.floor(e.latlng.lat / CHUNK_SIZE) * CHUNK_SIZE;
+          const key = `${x}_${z}`;
+          if (currentColor === "neutre") {
+            delete chunkColors[key];
+          } else {
+            chunkColors[key] = currentColor;
+          }
+          saveGameData("chunkColors", chunkColors);
+          updateChunkGrid();
+          return;
+        }
+
+        // Paint seulement si zoom 4 et onglet Paint actif
+        if (!paintModeActive) return;
+
+        const z = Math.floor(e.latlng.lat);
+        const x = Math.floor(e.latlng.lng);
+        const currentLevel =
+          parseInt(document.getElementById("paint-level").value) || 0;
+
+        if (currentTool === "brush" && typeof selectedBlockIndex === "number") {
+          // Pinceau (ton code actuel, je le garde)
+          const oldIndex = getBlockIndexAt(x, z, currentLevel);
+          if (oldIndex !== selectedBlockIndex) {
+            executePaintAction([
+              {
+                x,
+                z,
+                level: currentLevel,
+                oldIndex: oldIndex,
+                newIndex: selectedBlockIndex,
+              },
+            ]);
+          }
+        } else if (currentTool === "eraser") {
+          // Gomme
+          const oldIndex = getBlockIndexAt(x, z, currentLevel);
+          if (oldIndex !== null) {
+            executePaintAction([
+              { x, z, level: currentLevel, oldIndex: oldIndex, newIndex: null },
+            ]);
+          }
+        } else if (currentTool === "pipette") {
+          // Pipette : cherche s'il y a un bloc peint à cette position et sélectionne son index
+          let found = false;
+          paintLayer.eachLayer((layer) => {
+            if (
+              layer.options.blockPos &&
+              layer.options.blockPos.x === x &&
+              layer.options.blockPos.z === z &&
+              (layer.options.blockPos.level || 0) === currentLevel // Priorité au niveau courant
+            ) {
+              if (typeof layer.options.blockIndex === "number") {
+                selectedBlockIndex = layer.options.blockIndex;
+
+                // Mise à jour visuelle de la palette
+                const palette = document.getElementById("paint-palette");
+                if (palette && palette.children[selectedBlockIndex]) {
+                  Array.from(palette.children).forEach(
+                    (b) => (b.style.border = "3px solid #555"),
+                  );
+                  palette.children[selectedBlockIndex].style.border =
+                    "5px solid yellow";
+                }
+                found = true;
+              }
+            }
+          });
+          if (!found) {
+            alert("Aucun bloc trouvé à ce niveau (" + currentLevel + ")");
+          }
+        } else if (currentTool === "fill") {
+          // Remplissage optimisé (Flood Fill)
+          if (typeof selectedBlockIndex !== "number") return;
+
+          // 1. Créer un index rapide des blocs existants avec leur couleur (Map: "x_z" -> blockIndex)
+          const existingBlocks = new Map();
+          paintLayer.eachLayer((layer) => {
+            if (
+              layer.options.blockPos &&
+              typeof layer.options.blockIndex === "number" &&
+              (layer.options.blockPos.level || 0) === currentLevel
+            ) {
+              existingBlocks.set(
+                `${layer.options.blockPos.x}_${layer.options.blockPos.z}`,
+                layer.options.blockIndex,
+              );
+            }
+          });
+
+          const startKey = `${x}_${z}`;
+          const targetIndexToReplace = existingBlocks.has(startKey)
+            ? existingBlocks.get(startKey)
+            : null; // null = vide
+          const replacementIndex = selectedBlockIndex;
+
+          // Si on essaie de remplacer par la même couleur, on ne fait rien
+          if (targetIndexToReplace === replacementIndex) return;
+
+          const MAX_FILL = 1000; // Sécurité anti-crash
+          const queue = [[x, z]];
+          const visited = new Set();
+          visited.add(startKey); // Marquer le départ comme visité
+          let count = 0;
+          const changes = []; // Pour l'historique
+
+          while (queue.length > 0) {
+            if (count >= MAX_FILL) {
+              console.warn("Limite de remplissage atteinte (" + MAX_FILL + ")");
+              break;
+            }
+
+            const [cx, cz] = queue.shift();
+
+            // Pose le bloc
+            // On n'appelle plus addPaintBlock ici, on stocke le changement
+            changes.push({
+              x: cx,
+              z: cz,
+              level: currentLevel,
+              oldIndex: targetIndexToReplace,
+              newIndex: replacementIndex,
+            });
+            count++;
+
+            // Ajoute les voisins (haut, bas, gauche, droite)
+            const neighbors = [
+              [cx + 1, cz],
+              [cx - 1, cz],
+              [cx, cz + 1],
+              [cx, cz - 1],
+            ];
+            for (const [nx, nz] of neighbors) {
+              const nKey = `${nx}_${nz}`;
+              if (visited.has(nKey)) continue;
+
+              const neighborIndex = existingBlocks.has(nKey)
+                ? existingBlocks.get(nKey)
+                : null;
+
+              // On remplit si le voisin a la même "couleur" que la cible (vide ou bloc spécifique)
+              if (neighborIndex === targetIndexToReplace) {
+                visited.add(nKey);
+                queue.push([nx, nz]);
+              }
+            }
+          }
+
+          // Appliquer tous les changements d'un coup et les ajouter à l'historique
+          executePaintAction(changes);
+        }
+      });
+      function showFullWorld() {
+        map.fitBounds(bounds);
+        map.setZoom(-10); // Force exactement le zoom -10 pour la vue d'ensemble
+        updateGrid();
+        updateChunkGrid();
+      }
+      showFullWorld();
+
+      const zoomDisplay = document.getElementById("zoom-display");
+      map.on(
+        "zoomend",
+        () =>
+          (zoomDisplay.textContent =
+            "Niveau de zoom actuel : " + map.getZoom()),
+      );
+
+      let markers = []; // Sera chargé dynamiquement par loadGameData()
+
+      let markerLayer = L.layerGroup().addTo(map);
+      let labelsVisible = true;
+      let visibleTypes = {
+        protect: true,
+        moi: true,
+        pillee: true,
+        monument: true,
+        bedrock: true,
+        inconnu: true,
+        ami: true,
+        tp: true,
+        spawn: true,
+        ruines: true,
+      };
+      const toggleButton = document.getElementById("toggle-labels");
+
+      const pointColors = {
+        protect: "#00ff00",
+        moi: "#00ffff",
+        pillee: "#ff0000",
+        monument: "#ffffff",
+        bedrock: "#000000",
+        inconnu: "#ffa500",
+        ami: "#ff1493",
+        tp: "#ee82ee",
+        spawn: "#ffff00",
+        ruines: "#808080",
+      };
+
+      function drawMarkers() {
+        markerLayer.clearLayers();
+        markers.forEach((m, i) => {
+          if (!visibleTypes[m.type || "inconnu"]) return; // Ne dessine pas si caché
+          const col = pointColors[m.type || "inconnu"];
+          // Calcul du nombre de points au même endroit
+          let samePos = markers.filter((p) => p.x === m.x && p.z === m.z);
+          let index = samePos.indexOf(m);
+
+          let pos = [m.z, m.x];
+          if (samePos.length > 1) {
+            pos = getOffsetPosition(m.z, m.x, index);
+          }
+
+          const marker = L.circleMarker(pos, {
+            radius: 10,
+            color: "#000",
+            weight: 2,
+            fillColor: col,
+            fillOpacity: 1,
+          }).addTo(markerLayer);
+
+          if (labelsVisible) {
+            marker.bindTooltip(m.label, {
+              permanent: true,
+              direction: "top",
+              offset: [0, -15],
+            });
+          }
+
+          marker.bindPopup(createPopupContent(m, i));
+          marker.on("click", (e) => {
+            const currentZoom = map.getZoom();
+
+            // Si onglet Chunks actif et zoom > -2 → on bloque le clic sur le point (priorité chunks)
+            if (chunkModeActive && currentZoom > -2) {
+              return; // Le clic passe à la carte (colorisation chunks)
+            }
+
+            L.DomEvent.stopPropagation(e);
+            marker.openPopup();
+          });
+        });
+        updatePointList();
+      }
+
+      function createPopupContent(p, i) {
+        return `<b>${p.label}</b><br>Type : ${p.type || "inconnu"}<br>État : ${
+          p.etat || ""
+        }<br>X: ${p.x} Y: ${p.y} Z: ${
+          p.z
+        }<br><button onclick="editMarker(${i})">Modifier</button> <button onclick="deleteMarker(${i})" style="background:red;">Supprimer</button>`;
+      }
+
+      let selectedMarker = null;
+
+      function editMarker(i) {
+        const p = markers[i];
+        document.getElementById("label").value = p.label || "";
+        document.getElementById("type").value = p.type || "inconnu";
+        document.getElementById("etat").value = p.etat || "";
+        document.getElementById("x").value = p.x;
+        document.getElementById("y").value = p.y;
+        document.getElementById("z").value = p.z;
+        selectedMarker = i;
+        map.closePopup();
+      }
+
+      function deleteMarker(i) {
+        if (confirm("Supprimer ce point ?")) {
+          markers.splice(i, 1);
+          saveGameData("markers", markers);
+          drawMarkers();
+        }
+      }
+
+      function addMarker() {
+        const label =
+          document.getElementById("label").value.trim() || "Point sans nom";
+        const type = document.getElementById("type").value;
+        const etat = document.getElementById("etat").value.trim();
+        const x = parseFloat(document.getElementById("x").value);
+        const y = parseFloat(document.getElementById("y").value);
+        const z = parseFloat(document.getElementById("z").value);
+
+        if (isNaN(x) || isNaN(y) || isNaN(z))
+          return alert("Coordonnées invalides");
+
+        const point = { label, type, etat, x, y, z };
+
+        if (selectedMarker !== null) {
+          markers[selectedMarker] = point;
+          selectedMarker = null;
+        } else {
+          markers.push(point);
+        }
+
+        saveGameData("markers", markers);
+        clearForm();
+        drawMarkers();
+      }
+
+      function clearForm() {
+        document.getElementById("label").value = "";
+        document.getElementById("type").value = "inconnu";
+        document.getElementById("etat").value = "";
+        document.getElementById("x").value = "";
+        document.getElementById("y").value = "";
+        document.getElementById("z").value = "";
+      }
+
+      function toggleLabels() {
+        labelsVisible = !labelsVisible;
+        toggleButton.textContent = labelsVisible
+          ? "Cacher les libellés"
+          : "Afficher les libellés";
+        drawMarkers();
+      }
+      function toggleFilter(type) {
+        visibleTypes[type] = !visibleTypes[type];
+        drawMarkers();
+      }
+      function getOffsetPosition(baseZ, baseX, index) {
+        const offset = 15; // distance en blocs
+        const angle = index * (Math.PI / 6); // 30° entre chaque point
+        return [
+          baseZ + offset * Math.sin(angle),
+          baseX + offset * Math.cos(angle),
+        ];
+      }
+      function searchPoints() {
+        const query = document
+          .getElementById("search-input")
+          .value.toLowerCase();
+        const list = document.getElementById("point-list");
+        list.innerHTML = "";
+
+        const filtered = markers
+          .filter((m) => m.label.toLowerCase().includes(query))
+          .sort((a, b) => a.label.localeCompare(b.label));
+
+        filtered.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.textContent = m.label + ` (X:${m.x} Z:${m.z})`;
+          // On stocke l'index réel dans markers
+          opt.value = markers.indexOf(m);
+          list.appendChild(opt);
+        });
+      }
+
+      function selectPointFromList() {
+        const select = document.getElementById("point-list");
+        const selectedIndex = select.selectedIndex;
+        if (selectedIndex < 0) return;
+
+        const realIndex = parseInt(select.options[selectedIndex].value);
+        if (isNaN(realIndex)) return;
+
+        const p = markers[realIndex];
+        map.setView([p.z, p.x], 5);
+
+        // Ouvre la bonne popup
+        markerLayer.eachLayer((layer) => {
+          if (layer.getLatLng().equals([p.z, p.x])) {
+            layer.openPopup();
+          }
+        });
+      }
+
+      function updatePointList() {
+        searchPoints();
+      }
+
+      function openTab(tabName, btn) {
+        const sidebar = document.getElementById("sidebar");
+        const targetTab = document.getElementById(tabName);
+        const isAlreadyActive = btn && btn.classList.contains("active");
+
+        // 1. RESET : On ferme tout et on nettoie
+        document
+          .querySelectorAll(".tab")
+          .forEach((t) => t.classList.remove("active"));
+        document
+          .querySelectorAll(".menu-wrapper")
+          .forEach((b) => b.classList.remove("active"));
+        sidebar.classList.remove("locked");
+        chunkModeActive = false;
+
+        // 2. ACTIVER si ce n'était pas déjà actif (Toggle)
+        if (!isAlreadyActive) {
+          targetTab.classList.add("active");
+          if (btn) btn.classList.add("active");
+          sidebar.classList.add("locked");
+
+          if (tabName === "chunks") chunkModeActive = true;
+          if (tabName === "paint") initPaintTab();
+        }
+
+        updatePaintMode();
+        updatePaintVisibility();
+        updateChunkGrid();
+      }
+
+      let mapName = "Ma Carte"; // Valeur par défaut, sera écrasée au chargement
+
+      function updateMapName() {
+        mapName = document.getElementById("map-name-input").value;
+        saveGameData("map_name", mapName);
+      }
+
+      function getPaintData() {
+        const paintData = [];
+        paintLayer.eachLayer((layer) => {
+          if (
+            layer.options.blockPos &&
+            typeof layer.options.blockIndex === "number"
+          ) {
+            paintData.push({
+              x: layer.options.blockPos.x,
+              z: layer.options.blockPos.z,
+              i: layer.options.blockIndex,
+              l: layer.options.blockPos.level || 0, // Sauvegarde du niveau
+            });
+          }
+        });
+        return paintData;
+      }
+
+      function generateSaveObject() {
+        const now = new Date();
+        const dateStr = `${String(now.getDate()).padStart(2, "0")}/${String(
+          now.getMonth() + 1,
+        ).padStart(2, "0")}/${String(now.getFullYear()).slice(-2)}`;
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}H${String(
+          now.getMinutes(),
+        ).padStart(2, "0")}`;
+
+        const savePoints = document.getElementById("save-points").checked;
+        const saveChunks = document.getElementById("save-chunks").checked;
+        const savePaint = document.getElementById("save-paint").checked;
+
+        let types = [];
+        if (savePoints) types.push("Points");
+        if (saveChunks) types.push("Chunks");
+        if (savePaint) types.push("Blocs");
+
+        let typeStr = "Vide";
+        if (savePoints && saveChunks && savePaint) {
+          typeStr = "Complet";
+        } else if (types.length > 0) {
+          typeStr = types.join("-");
+        }
+
+        const data = {
+          meta: {
+            app: "MBM",
+            mapName: mapName,
+            type: typeStr,
+            date: dateStr,
+            time: timeStr,
+            game: currentGame,
+          },
+          data: {},
+        };
+
+        if (savePoints) data.data.markers = markers;
+        if (saveChunks) data.data.chunkColors = chunkColors;
+        if (savePaint) data.data.paint = getPaintData();
+
+        return data;
+      }
+
+      function exportDataFile() {
+        const data = generateSaveObject();
+        const json = JSON.stringify(data, null, 2);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `MBM_${mapName.replace(/\s+/g, "_")}_${
+          data.meta.type
+        }_${data.meta.date.replace(/\//g, "-")}_${data.meta.time}.mbm`; // Extension .mbm (c'est du json)
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function shareMap() {
+        // Simule un partage en téléchargeant le fichier
+        exportDataFile();
+        alert(
+          "Le fichier de sauvegarde a été généré.\nVous pouvez maintenant l'envoyer à vos amis sur Discord, WhatsApp ou X !",
+        );
+      }
+
+      // Import via Textarea
+      function importDataText() {
+        const text = document.getElementById("import").value.trim();
+        if (!text) {
+          alert("Colle d'abord le JSON dans la zone");
+          return;
+        }
+        try {
+          let data = JSON.parse(text);
+          processImport(data);
+        } catch (e) {
+          alert("JSON invalide");
+        }
+      }
+
+      // Import via Fichier
+      function handleFileImport(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = JSON.parse(e.target.result);
+            processImport(data);
+          } catch (err) {
+            alert("Fichier corrompu ou invalide.");
+          }
+        };
+        reader.readAsText(file);
+        input.value = ""; // Reset
+      }
+
+      function processImport(importObj) {
+        // Support ancien format (juste markers ou {markers, chunkColors})
+        let newData = {};
+
+        if (importObj.meta && importObj.meta.app === "MBM") {
+          // Nouveau format
+          newData = importObj.data;
+          if (importObj.meta.mapName) {
+            mapName = importObj.meta.mapName;
+            document.getElementById("map-name-input").value = mapName;
+            localStorage.setItem("mbm_map_name", mapName);
+          }
+          alert(
+            `Import de la carte "${mapName}" du ${importObj.meta.date} à ${importObj.meta.time}`,
+          );
+        } else {
+          // Ancien format
+          if (Array.isArray(importObj)) {
+            newData.markers = importObj;
+          } else {
+            newData.markers = importObj.markers;
+            newData.chunkColors = importObj.chunkColors;
+          }
+        }
+
+        if (newData.markers) {
+          markers = newData.markers;
+          saveGameData("markers", markers);
+          drawMarkers();
+        }
+        if (newData.chunkColors) {
+          chunkColors = newData.chunkColors;
+          saveGameData("chunkColors", chunkColors);
+          updateChunkGrid();
+        }
+        if (newData.paint) {
+          // Restaurer la peinture
+          paintLayer.clearLayers();
+          newData.paint.forEach((p) => {
+            addPaintBlock(p.x, p.z, p.i, p.l || 0); // Restaure avec le niveau
+          });
+          // Pas de localStorage simple pour paint (trop lourd),
+          // on suppose que l'utilisateur sauvegarde via fichier.
+          // Pour persistance auto, il faudrait IndexedDB, mais hors scope ici.
+          // On peut tenter de sauver si pas trop gros, sinon on avertit.
+          alert(
+            "Import terminé. Note: Les dessins importés ne sont pas sauvegardés automatiquement dans le navigateur (trop volumineux). Pensez à exporter votre carte avant de quitter.",
+          );
+        }
+
+        updatePointList();
+      }
+      function changeBackground() {
+        const sel = document.getElementById("background-select").value;
+        document.body.style.backgroundImage = `url('backgrounds/${sel}')`;
+      }
+      function changeParchment() {
+        // Supprime l'ancien si il existe
+        if (parchmentLayer) {
+          map.removeLayer(parchmentLayer);
+        }
+
+        const sel = document.getElementById("parchment-select").value;
+        const padding = WORLD_RADIUS * 0.2; // 20% de dépassement (tu peux changer ce chiffre)
+        const overlayBounds = L.latLngBounds(
+          L.latLng(-WORLD_RADIUS - padding, -WORLD_RADIUS - padding),
+          L.latLng(WORLD_RADIUS + padding, WORLD_RADIUS + padding),
+        );
+
+        parchmentLayer = L.imageOverlay(`backgrounds/${sel}`, overlayBounds, {
+          opacity: 1.0,
+          interactive: false,
+          noWrap: true,
+          bounds: overlayBounds,
+        })
+          .addTo(map)
+          .bringToBack();
+      }
+
+      // --- GESTION MULTI-JEUX ---
+      const GAMES_CONFIG = {
+        minecraft: {
+          name: "MBM Map",
+          theme: "theme-minecraft",
+          bg: "minecraft.jpg",
+          coordMap: (lat, lng) => ({ x: Math.round(lng), z: Math.round(lat) }), // Standard
+          blocksImage: "https://i.ibb.co/Wv7H3vcx/MBM-blocks-4.png", // Placeholder (à changer)
+          blockNames: [
+            "Stone",
+            "Dirt",
+            "Grass",
+            "Cobblestone",
+            "Planks",
+            "Bedrock",
+            "Sand",
+            "Gravel",
+            "Ore Gold",
+            "Ore Iron",
+            "Ore Coal",
+            "Log",
+            "Leaves",
+            "Sponge",
+            "Glass",
+            "Lapis",
+            "Sandstone",
+            "Wool",
+            "TNT",
+            "Obsidian",
+          ], // Exemple
+        },
+        bloxd: {
+          name: "MBM Map",
+          theme: "theme-bloxd",
+          bg: "bloxd.jpg",
+          coordMap: (lat, lng) => ({ x: Math.round(lng), z: Math.round(lat) }), // Standard
+          blocksImage: "https://i.ibb.co/Wv7H3vcx/MBM-blocks-4.png",
+          blockNames: [
+            "Stone",
+            "Messy Stone",
+            "Grass",
+            "Dirt",
+            "Sand",
+            "Snow",
+            "Wood",
+            "Leaves",
+            "Cherry Leaves",
+            "Autumn Leaves",
+            "Maple Plank",
+            "Pine Plank",
+            "Cedar Plank",
+            "Stone Bricks",
+            "Bricks",
+            "Sand Bricks",
+            "Diorite Bricks",
+            "Ice Bricks",
+            "Smooth Stone",
+            "Block of Iron",
+            "Block of Gold",
+            "Block of Diamonds",
+            "Block of Moonstone",
+            "Block of Coal",
+            "Glass",
+            "Obsidian",
+            "Protector",
+            "Tribe Protector",
+            "Iron Watermelon",
+            "Water",
+            "Mob Spawner",
+            "Chest",
+            "Moon Chest",
+            "Iron Chest",
+            "Workbench",
+            "Trapdoor",
+          ],
+        },
+        minefun: {
+          name: "MBM Map",
+          theme: "theme-minefun",
+          bg: "minefun.jpg",
+          coordMap: (lat, lng) => ({ x: Math.round(lat), z: Math.round(lng) }), // INVERSÉ !
+          blocksImage: "https://i.ibb.co/Wv7H3vcx/MBM-blocks-4.png", // Placeholder
+          blockNames: [
+            "Stone",
+            "Dirt",
+            "Grass",
+            "Wood",
+            "Leaves",
+            "Water",
+            "Lava",
+            "Sand",
+            "Snow",
+            "Ice",
+            "Coal",
+            "Iron",
+            "Gold",
+            "Diamond",
+            "Emerald",
+          ], // Exemple
+        },
+      };
+
+      let currentGame = "bloxd"; // Défaut
+
+      // --- Fonctions de gestion des données par jeu ---
+      function getStorageKey(key) {
+        return `mbm_${currentGame}_${key}`;
+      }
+
+      function saveGameData(key, data) {
+        const storageKey = getStorageKey(key);
+        const value = typeof data === "string" ? data : JSON.stringify(data);
+        localStorage.setItem(storageKey, value);
+      }
+
+      function loadGameData() {
+        // Charge les marqueurs spécifiques au jeu actuel
+        markers = JSON.parse(
+          localStorage.getItem(getStorageKey("markers")) || "[]",
+        );
+        // Charge les chunks spécifiques
+        chunkColors = JSON.parse(
+          localStorage.getItem(getStorageKey("chunkColors")) || "{}",
+        );
+        // Charge le nom de la carte spécifique
+        mapName = localStorage.getItem(getStorageKey("map_name")) || "Ma Carte";
+        document.getElementById("map-name-input").value = mapName;
+
+        // Rafraîchit l'affichage
+        drawMarkers();
+        updateChunkGrid();
+        paintLayer.clearLayers(); // On vide le dessin quand on change de jeu (pour l'instant)
+        // updateGrid(); // Si on avait des tailles différentes par jeu, on le mettrait ici
+      }
+
+      function initGameSystem() {
+        const savedGame = localStorage.getItem("mbm_default_game");
+        if (savedGame && GAMES_CONFIG[savedGame]) {
+          selectGame(savedGame, false); // False = ne pas resauvegarder
+        } else {
+          document.getElementById("game-selector-modal").style.display = "flex";
+        }
+      }
+
+      function checkFirstTimeSetup() {
+        const hasMap = localStorage.getItem("mbm_map_initialized");
+        if (!hasMap) {
+          // Appliquer le style de la fenêtre selon le jeu choisi
+          const box = document.getElementById("map-setup-box");
+          // On utilise les variables CSS du body qui est déjà configuré
+          box.style.border = "var(--ui-border-width) solid transparent";
+          box.style.borderImage =
+            "var(--ui-window-img) var(--ui-slice) fill stretch";
+          // Si minecraft (pas de border radius), sinon oui
+          box.style.borderRadius = "var(--border-radius)";
+
+          document.getElementById("map-setup-modal").style.display = "flex";
+        }
+      }
+
+      function createNewMap() {
+        const name =
+          document.getElementById("new-map-name").value || "Nouvelle Carte";
+        const newRadius =
+          parseInt(document.getElementById("new-map-radius").value) || 400000;
+
+        if (isNaN(newRadius) || newRadius < 10000) {
+          alert("Le rayon du monde doit être un nombre supérieur à 10000.");
+          return;
+        }
+
+        // Logique de setWorldSize intégrée ici, sans confirmation
+        WORLD_RADIUS = newRadius;
+        bounds = getBounds();
+        map.setMaxBounds(bounds);
+        map.options.maxBounds = bounds;
+        markers = [];
+        chunkColors = {};
+        paintLayer.clearLayers(); // Vide aussi le dessin
+        saveGameData("markers", []);
+        saveGameData("chunkColors", {});
+        showFullWorld();
+        drawMarkers();
+        updateChunkGrid();
+        updateGrid();
+        alert(
+          "Nouvelle carte créée avec un rayon de ±" + WORLD_RADIUS + " blocs.",
+        );
+
+        // Met à jour le nom et finalise
+        document.getElementById("map-name-input").value = name;
+        updateMapName();
+        localStorage.setItem("mbm_map_initialized", "true");
+        document.getElementById("map-setup-modal").style.display = "none";
+      }
+
+      function selectGame(gameKey, save = true) {
+        if (!GAMES_CONFIG[gameKey]) return;
+
+        currentGame = gameKey;
+        const config = GAMES_CONFIG[gameKey];
+
+        // 1. Appliquer le thème CSS
+        document.body.className = config.theme;
+
+        // 2. Changer le titre
+        document.getElementById("app-title").textContent =
+          config.name + " v1.13";
+
+        // 3. Changer le fond d'écran (si pas déjà personnalisé manuellement)
+        // On force le fond par défaut du jeu au chargement
+        document.body.style.backgroundImage = `url('backgrounds/${config.bg}')`;
+        document.getElementById("background-select").value = config.bg;
+
+        // 4. Mettre à jour la palette Paint
+        // On met à jour les variables globales utilisées par initPaintTab
+        // Note: blocksImage est une const, on ne peut pas la changer directement,
+        // il faut modifier initPaintTab pour utiliser config.blocksImage
+        initPaintTab();
+
+        // 5. Sauvegarde si demandé
+        if (save) {
+          const remember = document.getElementById("remember-game").checked;
+          if (remember) {
+            localStorage.setItem("mbm_default_game", gameKey);
+          }
+        }
+
+        // 6. Fermer modal et mettre à jour UI settings
+        document.getElementById("game-selector-modal").style.display = "none";
+        document.getElementById("game-select").value = gameKey;
+
+        // 7. Charger les données du jeu choisi
+        loadGameData();
+
+        // 7. Vérifier si c'est la première fois
+        checkFirstTimeSetup();
+      }
+
+      function changeGameFromSettings() {
+        // Vérification si des dessins non sauvegardés existent
+        if (paintLayer.getLayers().length > 0) {
+          if (
+            !confirm(
+              "Attention : Changer de jeu va effacer votre dessin en cours (Paint) s'il n'est pas exporté. Les points et chunks sont sauvegardés automatiquement.\n\nVoulez-vous continuer ?",
+            )
+          ) {
+            // Annuler le changement dans le select
+            document.getElementById("game-select").value = currentGame;
+            return;
+          }
+        }
+        const val = document.getElementById("game-select").value;
+        selectGame(val, false); // On ne change pas le choix par défaut "remember" ici, juste la session
+      }
+
+      function resetGameChoice() {
+        localStorage.removeItem("mbm_default_game");
+        alert("Le choix du jeu sera redemandé au prochain démarrage.");
+      }
+
+      function startNewMapProcess() {
+        localStorage.removeItem("mbm_map_initialized"); // Reset pour forcer la config
+        if (!localStorage.getItem("mbm_default_game")) {
+          document.getElementById("game-selector-modal").style.display = "flex";
+        } else {
+          checkFirstTimeSetup(); // Ouvre directement le setup car initialized est supprimé
+        }
+      }
+
+      // Lancer le système au démarrage
+      initGameSystem();
+
+      changeParchment(); // Charge le parchemin par défaut au démarrage
+      let paintModeActive = false;
+      let currentPaintColor = "#888888";
+      let currentTool = "brush";
+      let paintLayer = L.layerGroup().addTo(map); // Layer pour les blocs peints
+      let selectedBlockIndex = 0; // Déplacée en global pour être accessible partout
+
+      function initPaintTab() {
+        const paletteDiv = document.getElementById("paint-palette");
+        paletteDiv.innerHTML = "";
+
+        // Récupère la config du jeu actuel
+        const config = GAMES_CONFIG[currentGame];
+        const currentBlocksImage = config.blocksImage;
+        const blockNames = config.blockNames;
+
+        paletteDiv.style.background = "var(--sidebar-bg)"; // Utilise la variable CSS
+        paletteDiv.style.padding = "1px";
+        paletteDiv.style.borderRadius = "0px";
+        paletteDiv.style.display = "grid";
+        paletteDiv.style.gridTemplateColumns = "repeat(6, 40px)"; // Garde 48px pour sprites pleins
+        paletteDiv.style.gap = "10px"; // Espace réduit (blocs presque collés, mais respirent)
+
+        paletteDiv.style.justifyContent = "center";
+        paletteDiv.style.width = "fit-content";
+        paletteDiv.style.margin = "5px auto";
+
+        blockNames.forEach((name, i) => {
+          const col = i % 6; // 6 colonnes maintenant
+          const row = Math.floor(i / 6);
+          const x = col * 40;
+          const y = row * 40;
+
+          const btn = document.createElement("div");
+          btn.style.width = "40px";
+          btn.style.height = "40px";
+          btn.style.backgroundImage = `url('${currentBlocksImage}')`;
+          btn.style.backgroundPosition = `-${x}px -${y}px`;
+          btn.style.backgroundSize = "240px 240px"; // Carré parfait
+          btn.style.backgroundRepeat = "no-repeat";
+          btn.style.border = "3px solid #555";
+          btn.style.borderRadius = "0px";
+          btn.style.cursor = "pointer";
+          btn.style.boxShadow = "0 4px 8px rgba(0,0,0,0.6)";
+          btn.title = name;
+
+          btn.onclick = () => {
+            selectedBlockIndex = i;
+            document
+              .querySelectorAll("#paint-palette > div")
+              .forEach((b) => (b.style.border = "3px solid #555"));
+            btn.style.border = "5px solid yellow";
+          };
+
+          paletteDiv.appendChild(btn);
+        });
+
+        if (paletteDiv.children.length > 0) paletteDiv.children[0].click();
+
+        // === BARRE D'OUTILS ===
+        let toolsBar = document.getElementById("paint-tools-bar");
+        if (toolsBar) toolsBar.remove();
+
+        toolsBar = document.createElement("div");
+        toolsBar.id = "paint-tools-bar";
+        toolsBar.style.display = "flex";
+        toolsBar.style.justifyContent = "center";
+        toolsBar.style.gap = "8px";
+        toolsBar.style.margin = "15px 0";
+        toolsBar.style.padding = "8px";
+        toolsBar.style.background = "var(--sidebar-bg)";
+        toolsBar.style.borderRadius = "0px";
+
+        const toolsImage = "https://i.ibb.co/wrMsNHcB/MBM-tools.png "; // 200x40 px, 5 sprites côte à côte
+
+        const tools = [
+          { name: "Pinceau", value: "brush" },
+          { name: "Gomme", value: "eraser" },
+          { name: "Pipette", value: "pipette" },
+          { name: "Remplissage", value: "fill" },
+          { name: "Ligne", value: "line" },
+        ];
+
+        tools.forEach((tool, i) => {
+          const btn = document.createElement("div");
+          btn.style.width = "40px";
+          btn.style.height = "40px";
+          btn.style.backgroundImage = `url('${toolsImage}')`;
+          btn.style.backgroundPosition = `-${i * 40}px 0px`; // Position correcte pour chaque sprite
+          btn.style.backgroundSize = "200px 40px"; // Taille exacte de la planche
+          btn.style.backgroundRepeat = "no-repeat";
+          btn.style.border = "3px solid #555";
+          btn.style.borderRadius = "0px";
+          btn.style.cursor = "pointer";
+          btn.style.boxShadow = "0 4px 8px rgba(0,0,0,0.6)";
+          btn.title = tool.name;
+
+          btn.onclick = () => {
+            currentTool = tool.value;
+            toolsBar
+              .querySelectorAll("div")
+              .forEach((b) => (b.style.border = "3px solid #555"));
+            btn.style.border = "5px solid yellow";
+          };
+
+          toolsBar.appendChild(btn);
+        });
+
+        const paintTab = document.getElementById("paint");
+        const paletteContainer =
+          document.getElementById("paint-palette").parentNode; // Le conteneur de la palette
+
+        // Insère la barre d'outils juste après le texte (avant la palette)
+        paintTab.insertBefore(toolsBar, paletteDiv);
+
+        // Outil par défaut
+        toolsBar.children[0].click();
+      }
+
+      function updatePaintMode() {
+        const zoom = map.getZoom();
+        const inPaintTab = document
+          .getElementById("paint")
+          .classList.contains("active");
+
+        paintModeActive = zoom >= 4 && zoom <= 6 && inPaintTab;
+
+        const status = document.getElementById("paint-status");
+        if (paintModeActive) {
+          status.textContent =
+            "Mode Paint actif – Utilisez l'outil sélectionné";
+          status.style.color = "#0f0";
+        } else {
+          status.textContent =
+            "Mode Paint désactivé (zoom 4-6 + onglet Paint requis)";
+          status.style.color = "#aaa";
+        }
+        if (!paintModeActive && lineStart !== null) {
+          lineStart = null;
+          status.textContent =
+            "Mode Paint désactivé (zoom 4-6 + onglet Paint requis)";
+          status.style.color = "#aaa";
+        }
+      }
+
+      map.on("zoomend", updatePaintMode);
+
+      // Initialisation au chargement
+      updatePaintMode();
+
+      // --- Couche d'herbe par défaut (Zoom >= 3) ---
+      const GrassGridLayer = L.GridLayer.extend({
+        initialize: function (options) {
+          L.GridLayer.prototype.initialize.call(this, options);
+          this.img = new Image();
+          this.img.src = options.blocksImageUrl;
+          this.imgLoaded = false;
+          this.img.onload = () => {
+            this.imgLoaded = true;
+            this.redraw();
+          };
+        },
+        createTile: function (coords) {
+          const tile = L.DomUtil.create("canvas", "leaflet-tile");
+          const size = this.getTileSize();
+          tile.width = size.x;
+          tile.height = size.y;
+
+          if (!this.imgLoaded) return tile;
+
+          const ctx = tile.getContext("2d");
+          ctx.imageSmoothingEnabled = false; // Pixel art net
+
+          const zoom = coords.z;
+          const blockSize = Math.pow(2, zoom);
+
+          // Sprite Herbe : Index 2 (3ème) -> x=80, y=0 (40x40px)
+          const sx = 80;
+          const sy = 0;
+          const sw = 40;
+          const sh = 40;
+
+          for (let x = 0; x < size.x; x += blockSize) {
+            for (let y = 0; y < size.y; y += blockSize) {
+              ctx.drawImage(
+                this.img,
+                sx,
+                sy,
+                sw,
+                sh,
+                x,
+                y,
+                blockSize,
+                blockSize,
+              );
+            }
+          }
+          return tile;
+        },
+      });
+
+      const grassLayer = new GrassGridLayer({
+        blocksImageUrl: "https://i.ibb.co/Wv7H3vcx/MBM-blocks-4.png", // Toujours l'image par défaut pour l'herbe pour l'instant
+        pane: "grassPane",
+        tileSize: 256,
+        minZoom: -20, // Force l'affichage technique à tous les niveaux
+        maxZoom: 20,
+      });
+
+      // Masque/afficher les blocs peints selon le zoom
+      function updatePaintVisibility() {
+        if (map.getZoom() >= 3) {
+          if (!map.hasLayer(paintLayer)) {
+            paintLayer.addTo(map);
+          }
+          if (!map.hasLayer(grassLayer)) {
+            grassLayer.addTo(map);
+          }
+        } else {
+          if (map.hasLayer(paintLayer)) {
+            map.removeLayer(paintLayer);
+          }
+          if (map.hasLayer(grassLayer)) {
+            map.removeLayer(grassLayer);
+          }
+        }
+      }
+
+      // Appelle à chaque changement de zoom ou d'onglet
+      map.on("zoomend", updatePaintVisibility);
+      map.on("tabchange", updatePaintVisibility); // Pas natif, on simule avec openTab
+      updatePaintVisibility();
+
+      // --- Affichage des coordonnées souris ---
+      map.on("mousemove", (e) => {
+        // Utilise la fonction de mapping du jeu actuel
+        const coords = GAMES_CONFIG[currentGame].coordMap(
+          e.latlng.lat,
+          e.latlng.lng,
+        );
+        const x = coords.x;
+        const z = coords.z;
+        document.getElementById("coords-display").textContent =
+          `X: ${x}  Z: ${z}`;
+      });
+
+      // --- Affichage de l'échelle dynamique ---
+      function updateScaleDisplay() {
+        const zoom = map.getZoom();
+        // Calcul du nombre de pixels pour 1 unité de carte (1 bloc)
+        const p1 = map.project([0, 0], zoom);
+        const p2 = map.project([0, 1], zoom);
+        const pixelsPerBlock = Math.abs(p2.x - p1.x);
+
+        const container = document.getElementById("scale-display");
+        container.innerHTML = ""; // On vide l'affichage précédent
+
+        const scales = [];
+
+        if (zoom >= -13 && zoom <= -11) {
+          scales.push({ val: 100000, label: "100 000 blocs" });
+        } else if (zoom >= -10 && zoom <= -8) {
+          scales.push({ val: 100000, label: "100 000 blocs" });
+          scales.push({ val: 10000, label: "10 000 blocs" });
+        } else if (zoom >= -7 && zoom <= -4) {
+          scales.push({ val: 10000, label: "10 000 blocs" });
+          scales.push({ val: 1000, label: "1 000 blocs" });
+        } else if (zoom >= -3 && zoom <= -2) {
+          scales.push({ val: 1000, label: "1 000 blocs" });
+        } else if (zoom === -1) {
+          scales.push({ val: 1000, label: "1 000 blocs" });
+          scales.push({ val: 32, label: "1 chunk" });
+        } else if (zoom >= 0 && zoom <= 2) {
+          scales.push({ val: 32, label: "1 chunk" });
+        } else if (zoom >= 3 && zoom <= 4) {
+          scales.push({ val: 32, label: "1 chunk" });
+          scales.push({ val: 1, label: "1 bloc" });
+        } else if (zoom >= 5) {
+          scales.push({ val: 1, label: "1 bloc" });
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "scale-container";
+
+        scales.forEach((s, index) => {
+          const width = s.val * pixelsPerBlock;
+          // Le premier élément est le plus grand (index 0) -> Vers le haut
+          const isUp = index === 0;
+
+          const lineDiv = document.createElement("div");
+          lineDiv.className = isUp
+            ? "scale-line scale-up"
+            : "scale-line scale-down";
+          lineDiv.style.width = width + "px";
+
+          const textDiv = document.createElement("div");
+          textDiv.className = isUp
+            ? "scale-text text-up"
+            : "scale-text text-down";
+          textDiv.textContent = s.label;
+
+          lineDiv.appendChild(textDiv);
+          wrapper.appendChild(lineDiv);
+        });
+
+        container.appendChild(wrapper);
+      }
+
+      map.on("zoomend", updateScaleDisplay);
+      updateScaleDisplay(); // Initialisation
+    </script>
+  </body>
+</html>
